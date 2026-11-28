@@ -7,6 +7,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -n "$ZIP" ]; then
+            rm -rf /tmp/unz && mkdir -p /tmp/unz
+            unzip -oq "$ZIP" -d /tmp/unz
+            if [ "$(ls /tmp/unz | wc -l)" -eq 1 ] && [ -d "/tmp/unz/$(ls /tmp/unz)" ]; then
+              SRC="/tmp/unz/$(ls /tmp/unz)"
+            else
+              SRC=/tmp/unz
+            fi
+            cp -a "$SRC"/. .
+          fi
+          ls -la
+          ls lib
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
