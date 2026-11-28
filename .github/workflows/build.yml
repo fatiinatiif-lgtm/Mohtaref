@@ -1,0 +1,40 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android project
+        run: |
+          mkdir -p /tmp/keep && cp -r lib pubspec.yaml /tmp/keep/
+          flutter create --platforms=android --project-name poem_image --org com.poem .
+          cp /tmp/keep/lib/main.dart lib/main.dart
+          cp /tmp/keep/pubspec.yaml pubspec.yaml
+          rm -rf test
+          sed -i 's|<application|<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      - name: Download fonts
+        run: |
+          mkdir -p assets/fonts
+          B=https://github.com/google/fonts/raw/main/ofl
+          curl -fsSL "$B/amiri/Amiri-Regular.ttf" -o assets/fonts/Amiri-Regular.ttf
+          curl -fsSL "$B/cairo/Cairo%5Bslnt%2Cwght%5D.ttf" -o assets/fonts/Cairo-Regular.ttf
+          curl -fsSL "$B/tajawal/Tajawal-Regular.ttf" -o assets/fonts/Tajawal-Regular.ttf
+          curl -fsSL "$B/reemkufi/ReemKufi%5Bwght%5D.ttf" -o assets/fonts/ReemKufi-Regular.ttf
+          curl -fsSL "$B/arefruqaa/ArefRuqaa-Regular.ttf" -o assets/fonts/ArefRuqaa-Regular.ttf
+          curl -fsSL "$B/lateef/Lateef-Regular.ttf" -o assets/fonts/Lateef-Regular.ttf
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: poem-app-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
