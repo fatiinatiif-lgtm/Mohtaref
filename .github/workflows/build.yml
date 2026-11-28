@@ -37,6 +37,18 @@ jobs:
           cp /tmp/keep/pubspec.yaml pubspec.yaml
           rm -rf test
           sed -i 's|<application|<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      - name: App name and icon
+        run: |
+          sed -i 's|android:label="[^"]*"|android:label="صانع القصيدة العربية"|' android/app/src/main/AndroidManifest.xml
+          if [ -d android_icons ]; then
+            for d in android_icons/mipmap-*; do
+              n=$(basename "$d")
+              mkdir -p "android/app/src/main/res/$n"
+              rm -f android/app/src/main/res/$n/ic_launcher.*
+              cp "$d/ic_launcher.png" "android/app/src/main/res/$n/ic_launcher.png"
+            done
+          fi
+          grep -n "android:label" android/app/src/main/AndroidManifest.xml
       - name: Disable Android lint
         run: |
           mkdir -p ~/.gradle/init.d
@@ -58,6 +70,45 @@ jobs:
           curl -fsSL $B/arefruqaa/ArefRuqaa-Regular.ttf -o assets/fonts/ArefRuqaa-Regular.ttf
           curl -fsSL $B/lateef/Lateef-Regular.ttf -o assets/fonts/Lateef-Regular.ttf
           ls -la assets/fonts
+      - name: Download extra Arabic fonts
+        run: |
+          B=https://github.com/google/fonts/raw/main/ofl
+          echo "" >> pubspec.yaml
+          while IFS='|' read -r FAM P; do
+            [ -z "$FAM" ] && continue
+            FILE="assets/fonts/$FAM-Regular.ttf"
+            if curl -fsSL "$B/$P" -o "$FILE" && [ "$(stat -c%s "$FILE")" -gt 10000 ]; then
+              printf '    - family: %s\n      fonts:\n        - asset: %s\n' "$FAM" "$FILE" >> pubspec.yaml
+              echo "OK $FAM"
+            else
+              rm -f "$FILE"
+              echo "SKIP $FAM"
+            fi
+          done <<'EOF'
+          ScheherazadeNew|scheherazadenew/ScheherazadeNew-Regular.ttf
+          Harmattan|harmattan/Harmattan-Regular.ttf
+          ElMessiri|elmessiri/ElMessiri%5Bwght%5D.ttf
+          MarkaziText|markazitext/MarkaziText%5Bwght%5D.ttf
+          Mada|mada/Mada%5Bwght%5D.ttf
+          Almarai|almarai/Almarai-Regular.ttf
+          Changa|changa/Changa%5Bwght%5D.ttf
+          Lalezar|lalezar/Lalezar-Regular.ttf
+          Katibeh|katibeh/Katibeh-Regular.ttf
+          Rakkas|rakkas/Rakkas-Regular.ttf
+          Jomhuria|jomhuria/Jomhuria-Regular.ttf
+          Mirza|mirza/Mirza-Regular.ttf
+          NotoNaskhArabic|notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf
+          NotoKufiArabic|notokufiarabic/NotoKufiArabic%5Bwght%5D.ttf
+          AmiriQuran|amiriquran/AmiriQuran-Regular.ttf
+          Qahiri|qahiri/Qahiri-Regular.ttf
+          Lemonada|lemonada/Lemonada%5Bwght%5D.ttf
+          Vibes|vibes/Vibes-Regular.ttf
+          Blaka|blaka/Blaka-Regular.ttf
+          IBMPlexSansArabic|ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf
+          BalooBhaijaan2|baloobhaijaan2/BalooBhaijaan2%5Bwght%5D.ttf
+          Alexandria|alexandria/Alexandria%5Bwght%5D.ttf
+          Vazirmatn|vazirmatn/Vazirmatn%5Bwght%5D.ttf
+          EOF
       - run: flutter pub get
       - name: Build APK (with retries)
         run: |
