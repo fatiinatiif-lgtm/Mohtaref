@@ -41,8 +41,23 @@ jobs:
         run: |
           mkdir -p assets/fonts
           B=https://github.com/google/fonts/raw/main/ofl
-          curl -fsSL "$B/amiri/Amiri-Regular.ttf" -o assets/fonts/Amiri-Regular.ttf
-          curl -fsSL "$B/cairo/Cairo%5Bslnt%2Cwght%5D.ttf" -o assets/fonts/Cairo-Regular.ttf
-          curl -fsSL "$B/tajawal/Tajawal-Regular.ttf" -o assets/fonts/Tajawal-Regular.ttf
-          curl -fsSL "$B/reemkufi/ReemKufi%5Bwght%5D.ttf" -o assets/fonts/ReemKufi-Regular.ttf
-          curl -fsSL "$B/arefruqaa/A
+          curl -fsSL $B/amiri/Amiri-Regular.ttf -o assets/fonts/Amiri-Regular.ttf
+          curl -fsSL $B/cairo/Cairo%5Bslnt%2Cwght%5D.ttf -o assets/fonts/Cairo-Regular.ttf
+          curl -fsSL $B/tajawal/Tajawal-Regular.ttf -o assets/fonts/Tajawal-Regular.ttf
+          curl -fsSL $B/reemkufi/ReemKufi%5Bwght%5D.ttf -o assets/fonts/ReemKufi-Regular.ttf
+          curl -fsSL $B/arefruqaa/ArefRuqaa-Regular.ttf -o assets/fonts/ArefRuqaa-Regular.ttf
+          curl -fsSL $B/lateef/Lateef-Regular.ttf -o assets/fonts/Lateef-Regular.ttf
+          ls -la assets/fonts
+      - run: flutter pub get
+      - name: Build APK (with retries)
+        run: |
+          for i in 1 2; do
+            flutter build apk --release && exit 0
+            echo "Retry $i after pause"
+            sleep 30
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: poem-app-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
